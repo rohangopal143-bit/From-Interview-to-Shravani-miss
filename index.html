@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c49a6c">
+<title>Shravani Miss — एक प्रश्न</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { --ink:#302218; --cream:#f6eddf; }
+  body {
+    margin:0; min-height:100vh; display:grid; place-items:center; padding:24px;
+    color:var(--ink); font-family:"Noto Sans Devanagari","Nirmala UI",Arial,sans-serif;
+    background:#c49a6c url("cheetah-print.webp") repeat;
+    background-size:350px 233px;
+    overflow:hidden;
+  }
+  .card { width:min(100%,560px); background:var(--cream); border:2px solid #38271b; box-shadow:12px 12px 0 rgba(48,34,24,.8); position:relative; z-index:1; }
+  .print-frame { height:48px; background:#c49a6c url("cheetah-print.webp") repeat; background-size:250px 167px; }
+  .content { padding:42px 28px 38px; text-align:center; }
+  .eyebrow { color:#856345; text-transform:uppercase; letter-spacing:.18em; font-size:11px; font-weight:700; margin:3px 0 22px; }
+  h1 { margin:0 auto 17px; max-width:470px; font:500 clamp(30px,7vw,43px)/1.35 "Noto Serif Devanagari","Nirmala UI",serif; }
+  .name { display:block; font-weight:700; color:#795332; margin-bottom:8px; }
+  .sub { margin:0; color:#826d58; font-size:15px; line-height:1.8; }
+  .buttons { position:relative; display:flex; justify-content:center; align-items:center; gap:16px; height:60px; margin:30px auto 0; max-width:330px; }
+  button { min-width:112px; padding:14px 24px; border:1px solid #3a291d; border-radius:3px; font:700 14px Arial,sans-serif; letter-spacing:.08em; cursor:pointer; touch-action:manipulation; }
+  #yes { color:var(--cream); background:#493321; position:relative; z-index:3; }
+  #yes:hover { background:#765233; }
+  #no { color:#493321; background:#e9d8bd; position:relative; z-index:4; }
+  .small-note { margin:24px 0 2px; color:#a18a70; font-size:12px; }
+  #success { display:none; padding:24px 0 8px; }
+  #success h2 { margin:0 0 14px; font:500 clamp(32px,7vw,43px)/1.3 "Noto Serif Devanagari","Nirmala UI",serif; }
+  #success p { margin:0; color:#826d58; font-size:16px; line-height:1.8; }
+  .dog { display:block; font-size:36px; margin-top:17px; }
+  @media(max-width:420px) { body{padding:18px} .content{padding:38px 20px 32px} .buttons{gap:10px} }
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <div class="print-frame"></div>
+  <div class="content">
+    <section id="question">
+      <div class="eyebrow">एक छोटीशी विनंती</div>
+      <h1><span class="name">श्रावणी मिस,</span>उद्या तुमचा थोडासा वेळ चोरू का?</h1>
+      <p class="sub">Thought I'd ask properly. 🐶</p>
+      <div class="buttons" id="buttons">
+        <button id="yes" type="button">हो नक्की</button>
+        <button id="no" type="button">नाही</button>
+      </div>
+      <p class="small-note">विचार करून सांगा. :)</p>
+    </section>
+    <section id="success" aria-live="polite">
+      <div class="eyebrow">मग ठरलं तर!</div>
+      <h2>छान! भेटूया उद्या.</h2>
+      <p>तुमची वाट बघेन, श्रावणी मिस.</p>
+      <span class="dog" aria-label="dog">🐶</span>
+    </section>
+  </div>
+  <div class="print-frame"></div>
+</main>
+<script>
+const no = document.getElementById('no');
+const yes = document.getElementById('yes');
+let noIsFree = false;
+
+function overlaps(a, b, margin = 14) {
+  return !(a.right + margin <= b.left || a.left >= b.right + margin ||
+           a.bottom + margin <= b.top || a.top >= b.bottom + margin);
+}
+function dodge() {
+  if (!noIsFree) {
+    noIsFree = true;
+    no.style.position = 'fixed';
+    no.style.margin = '0';
+  }
+  const pad = 12;
+  const w = no.offsetWidth, h = no.offsetHeight;
+  const yesRect = yes.getBoundingClientRect();
+  const maxX = Math.max(pad, window.innerWidth - w - pad);
+  const maxY = Math.max(pad, window.innerHeight - h - pad);
+
+  // Try many viewport-wide positions, rejecting any that collide with YES.
+  for (let i = 0; i < 100; i++) {
+    const x = pad + Math.random() * (maxX - pad);
+    const y = pad + Math.random() * (maxY - pad);
+    const candidate = {left:x, top:y, right:x+w, bottom:y+h};
+    if (!overlaps(candidate, yesRect, 18)) {
+      no.style.left = Math.round(x) + 'px';
+      no.style.top = Math.round(y) + 'px';
+      return;
+    }
+  }
+  // Fallback: place it in a viewport corner away from YES.
+  const candidates = [
+    {x:pad,y:pad}, {x:maxX,y:pad}, {x:pad,y:maxY}, {x:maxX,y:maxY}
+  ];
+  const safe = candidates.find(p => !overlaps({left:p.x,top:p.y,right:p.x+w,bottom:p.y+h}, yesRect, 18));
+  if (safe) { no.style.left = safe.x + 'px'; no.style.top = safe.y + 'px'; }
+}
+no.addEventListener('pointerenter', dodge);
+no.addEventListener('pointerdown', e => { e.preventDefault(); dodge(); });
+no.addEventListener('click', dodge);
+window.addEventListener('resize', () => { if (noIsFree) dodge(); });
+yes.addEventListener('click', () => {
+  no.style.display = 'none';
+  document.getElementById('question').style.display = 'none';
+  document.getElementById('success').style.display = 'block';
+});
+</script>
+</body>
+</html>
